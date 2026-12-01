@@ -1,32 +1,28 @@
-import Std
+import Std.Data.HashMap
 
-def countNumbers (numbers : List Int) : Std.HashMap Int Nat :=
-  numbers.foldl
-    (fun counts n => counts.insert n (counts.getD n 0 + 1))
-    {}
+def frequencies (input : String) : Std.HashMap Int Nat :=
+  input.split Char.isWhitespace
+    |> Std.Iter.filterMap String.Slice.toInt?
+    |> Std.Iter.fold (fun counts x =>
+        counts.insert x (counts.getD x 0 + 1)) {}
 
-def topThree (numbers : Std.HashMap Int Nat) (before : (Int × Nat) -> (Int × Nat) -> Bool) : List Int := Id.run do
-  let mut best : List (Int × Nat) := []
-  for num in numbers do
-    best := ((num :: best).mergeSort before).take 3
-  return best.map Prod.fst
-
-def mostCommon (numbers : Std.HashMap Int Nat) : List Int :=
-  topThree numbers (fun a b => decide (a.2 >= b.2))
-
-def leastCommon (numbers : Std.HashMap Int Nat) : List Int :=
-  topThree numbers (fun a b => decide (a.2 <= b.2))
-
-def product (numbers : List Int) : Int :=
-  numbers.foldl (· * ·) 1
+def commonProduct
+    (compare : Nat → Nat → Bool)
+    (counts : Std.HashMap Int Nat) : Int :=
+  counts.toList
+    |> (fun xs =>
+        xs.mergeSort (fun (_, a) (_, b) => compare a b))
+    |> List.take 3
+    |> List.map Prod.fst
+    |> List.foldl (· * ·) 1
 
 def main (args : List String) : IO Unit := do
   match args with
   | [filename] =>
     let file <- IO.FS.readFile filename
-    let numbers := file.splitOn "\n"
-      |> .filterMap (fun line => line.trimAscii.toInt?)
-    let counts := countNumbers numbers
-    IO.println s!"Most common product: {product (mostCommon counts)}"
-    IO.println s!"Least common product: {product (leastCommon counts)}"
+    let counts := frequencies file
+    let mostCommon := commonProduct (· > ·) counts
+    let leastCommon := commonProduct (· < ·) counts
+    IO.println s!"Most common product: {mostCommon}"
+    IO.println s!"Least common product: {leastCommon}"
   | _ => IO.println "Usage: lean --run Main.lean <filename>"
