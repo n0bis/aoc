@@ -1,4 +1,4 @@
-import Std.Data.HashMap
+import Std
 
 def frequencies (input : String) : Std.HashMap Int Nat :=
   input.split Char.isWhitespace
